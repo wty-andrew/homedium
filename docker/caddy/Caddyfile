@@ -91,6 +91,12 @@ openbao.app.home.arpa {
 	reverse_proxy openbao:8200
 }
 
+vaultwarden.app.home.arpa {
+	import tls
+	encode zstd gzip
+	reverse_proxy vaultwarden:80
+}
+
 http://*.app.home.arpa {
 	redir https://{host}{uri} permanent
 }

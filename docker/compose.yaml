@@ -12,3 +12,4 @@ include:
   - rustfs/compose.yaml
   - windmill/compose.yaml
   - valkey/compose.yaml
+  - vaultwarden/compose.yaml

@@ -1,0 +1,37 @@
+services:
+  vaultwarden-init-postgres:
+    image: postgres:18.7-alpine
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/postgres.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}
+      VAULTWARDEN_DB_PASSWORD: ${VAULTWARDEN_DB_PASSWORD:?VAULTWARDEN_DB_PASSWORD not set}
+    volumes:
+      - ./init/postgres.sh:/init/postgres.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  vaultwarden:
+    image: vaultwarden/server:1.37.5-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: https://vaultwarden.app.home.arpa
+      DATABASE_URL: postgresql://vaultwarden:${VAULTWARDEN_DB_PASSWORD:?VAULTWARDEN_DB_PASSWORD not set}@postgres:5432/vaultwarden
+      ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN:?VAULTWARDEN_ADMIN_TOKEN not set}
+      SIGNUPS_ALLOWED: "false"
+      IP_HEADER: X-Forwarded-For
+      TZ: ${TZ:?TZ not set}
+    volumes:
+      - ${DATA_DIR:?DATA_DIR not set}/vaultwarden:/data
+    healthcheck:
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      vaultwarden-init-postgres:
+        condition: service_completed_successfully
