@@ -45,6 +45,9 @@ services:
   plane-aio:
     image: makeplane/plane-aio-community:v1.5.1
     restart: unless-stopped
+    # remove the empty `WEBHOOK_ALLOWED_HOSTS` from the bundled plane.env to prevent start.sh
+    # overriding the value provided in container env
+    command: ["/bin/bash", "-c", "sed -i '/^WEBHOOK_ALLOWED_HOSTS=/d' plane.env && exec ./start.sh"]
     environment:
       APP_PROTOCOL: https
       DOMAIN_NAME: plane.app.home.arpa
@@ -59,6 +62,7 @@ services:
       AWS_SECRET_ACCESS_KEY: ${PLANE_AWS_SECRET_ACCESS_KEY:?PLANE_AWS_SECRET_ACCESS_KEY not set}
       SECRET_KEY: ${PLANE_SECRET_KEY:?PLANE_SECRET_KEY not set}
       LIVE_SERVER_SECRET_KEY: ${PLANE_LIVE_SERVER_SECRET_KEY:?PLANE_LIVE_SERVER_SECRET_KEY not set}
+      WEBHOOK_ALLOWED_HOSTS: windmill.internal # the default only allows public IPs
     volumes:
       - ./certs/rootCA.pem:/certs/rootCA.pem:ro
       - ${DATA_DIR:?DATA_DIR not set}/plane:/app/data

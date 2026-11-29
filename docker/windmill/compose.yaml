@@ -35,6 +35,10 @@ services:
     environment:
       <<: *windmill-env
       MODE: server
+    networks:
+      default:
+        aliases:
+          - windmill.internal # webhook target for other services
     volumes:
       - windmill-worker-logs:/tmp/windmill/logs
     depends_on:

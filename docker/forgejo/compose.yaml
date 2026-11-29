@@ -30,6 +30,7 @@ services:
       GITEA__server__SSH_DOMAIN: forgejo.app.home.arpa
       GITEA__server__SSH_PORT: "222"
       GITEA__actions__DEFAULT_ACTIONS_URL: https://github.com
+      GITEA__webhook__ALLOWED_HOST_LIST: windmill.internal # the default only allows public IPs
     volumes:
       - ${DATA_DIR:?DATA_DIR not set}/forgejo:/data
       - /etc/localtime:/etc/localtime:ro
