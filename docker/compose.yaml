@@ -5,6 +5,7 @@ include:
   - forgejo/compose.yaml
   - inventree/compose.yaml
   - ntfy/compose.yaml
+  - openbao/compose.yaml
   - plane/compose.yaml
   - postgres/compose.yaml
   - rabbitmq/compose.yaml

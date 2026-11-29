@@ -86,6 +86,11 @@ clickstack.app.home.arpa {
 	reverse_proxy clickstack:8080
 }
 
+openbao.app.home.arpa {
+	import tls
+	reverse_proxy openbao:8200
+}
+
 http://*.app.home.arpa {
 	redir https://{host}{uri} permanent
 }
