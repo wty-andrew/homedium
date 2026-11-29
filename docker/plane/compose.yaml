@@ -48,9 +48,9 @@ services:
     environment:
       APP_PROTOCOL: https
       DOMAIN_NAME: plane.app.home.arpa
-      DATABASE_URL: ${PLANE_DATABASE_URL:?PLANE_DATABASE_URL not set}
-      REDIS_URL: ${PLANE_REDIS_URL:?PLANE_REDIS_URL not set}
-      AMQP_URL: ${PLANE_AMQP_URL:? PLANE_AMQP_URL not set}
+      DATABASE_URL: postgresql://plane:${PLANE_DB_PASSWORD:?PLANE_DB_PASSWORD not set}@postgres:5432/plane
+      REDIS_URL: redis://:${VALKEY_PASSWORD:?VALKEY_PASSWORD not set}@valkey:6379/${PLANE_CACHE_DB:?PLANE_CACHE_DB not set}
+      AMQP_URL: amqp://plane:${PLANE_RMQ_PASSWORD:?PLANE_RMQ_PASSWORD not set}@rabbitmq:5672/plane
       AWS_REGION: ${PLANE_AWS_REGION:?PLANE_AWS_REGION not set}
       AWS_S3_ENDPOINT_URL: https://s3.app.home.arpa
       AWS_CA_BUNDLE: /certs/rootCA.pem

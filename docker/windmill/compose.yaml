@@ -7,7 +7,7 @@ x-logging: &default-logging
 
 x-windmill-env: &windmill-env
   TZ: ${TZ:?TZ not set}
-  DATABASE_URL: ${WINDMILL_DATABASE_URL:?WINDMILL_DATABASE_URL not set}
+  DATABASE_URL: postgresql://windmill:${WINDMILL_DB_PASSWORD:?WINDMILL_DB_PASSWORD not set}@postgres:5432/windmill
   BASE_URL: https://windmill.app.home.arpa
 
 services:
