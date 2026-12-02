@@ -5,13 +5,12 @@ services:
     environment:
       TZ: ${TZ:?TZ not set}
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD not set}
+    # disabling persistence avoids potential corruption during unexpected shutdowns
     command: >
       valkey-server
       --requirepass ${VALKEY_PASSWORD}
-      --appendonly yes
-      --save 60 1000
-    volumes:
-      - ${DATA_DIR:?DATA_DIR not set}/valkey:/data
+      --appendonly no
+      --save ""
     healthcheck:
       test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 10s
