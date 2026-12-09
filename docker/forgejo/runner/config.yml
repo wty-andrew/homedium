@@ -3,7 +3,7 @@ log:
 
 runner:
   file: /data/.runner
-  capacity: 1
+  capacity: 2
   labels:
     - docker:docker://catthehacker/ubuntu:act-26.04
     - ubuntu-latest:docker://catthehacker/ubuntu:act-26.04
