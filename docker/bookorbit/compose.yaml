@@ -1,0 +1,59 @@
+services:
+  bookorbit-init-postgres:
+    image: pgvector/pgvector:1.0.0-pg18-trixie
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/postgres.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}
+      BOOKORBIT_DB_PASSWORD: ${BOOKORBIT_DB_PASSWORD:?BOOKORBIT_DB_PASSWORD not set}
+    volumes:
+      - ./init/postgres.sh:/init/postgres.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bookorbit:
+    image: ghcr.io/bookorbit/bookorbit:3.12.0
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://bookorbit:${BOOKORBIT_DB_PASSWORD:?BOOKORBIT_DB_PASSWORD not set}@postgres:5432/bookorbit
+      JWT_SECRET: ${BOOKORBIT_JWT_SECRET:?BOOKORBIT_JWT_SECRET not set}
+      SETUP_BOOTSTRAP_TOKEN: ${BOOKORBIT_SETUP_BOOTSTRAP_TOKEN:?BOOKORBIT_SETUP_BOOTSTRAP_TOKEN not set}
+      APP_URL: https://bookorbit.app.home.arpa
+      CLIENT_URL: https://bookorbit.app.home.arpa
+      TZ: ${TZ:?TZ not set}
+      PUID: ${HOST_UID:?HOST_UID not set}
+      PGID: ${HOST_GID:?HOST_GID not set}
+      NODE_MAX_OLD_SPACE_SIZE: ${NODE_MAX_OLD_SPACE_SIZE:-auto}
+      BOOK_DOCK_PATH: ${BOOK_DOCK_PATH:-}
+      LIBRARY_BROWSE_ROOT: /books
+    volumes:
+      - ${BOOKORBIT_LIBRARY_DIR:?BOOKORBIT_LIBRARY_DIR not set}:/books
+      - ${DATA_DIR:?DATA_DIR not set}/bookorbit:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      bookorbit-init-postgres:
+        condition: service_completed_successfully

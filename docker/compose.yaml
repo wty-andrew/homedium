@@ -1,5 +1,6 @@
 include:
   - arcane/compose.yaml
+  - bookorbit/compose.yaml
   - caddy/compose.yaml
   - clickstack/compose.yaml
   - forgejo/compose.yaml
