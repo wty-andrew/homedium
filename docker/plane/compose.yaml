@@ -1,6 +1,6 @@
 services:
   plane-init-postgres:
-    image: postgres:18.7-alpine
+    image: pgvector/pgvector:1.0.0-pg18-trixie
     restart: "no"
     entrypoint: ["/bin/sh", "/init/postgres.sh"]
     environment:
