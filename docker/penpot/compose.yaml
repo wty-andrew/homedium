@@ -1,0 +1,105 @@
+x-penpot-env: &penpot-env
+  PENPOT_FLAGS: >-
+    disable-email-verification
+    disable-admin-console
+    enable-prepl-server
+    enable-mcp
+  PENPOT_PUBLIC_URI: https://penpot.app.home.arpa
+  TZ: ${TZ:?TZ not set}
+
+x-penpot-redis-uri: &penpot-redis-uri
+  PENPOT_REDIS_URI: redis://:${VALKEY_PASSWORD:?VALKEY_PASSWORD not set}@valkey:6379/${PENPOT_CACHE_DB:?PENPOT_CACHE_DB not set}
+
+x-penpot-secret-key: &penpot-secret-key
+  PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:?PENPOT_SECRET_KEY not set}
+
+services:
+  penpot-init-postgres:
+    image: pgvector/pgvector:1.0.0-pg18-trixie
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/postgres.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}
+      PENPOT_DB_PASSWORD: ${PENPOT_DB_PASSWORD:?PENPOT_DB_PASSWORD not set}
+    volumes:
+      - ./init/postgres.sh:/init/postgres.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  penpot-init-rustfs:
+    image: rustfs/rc:v0.1.38
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/rustfs.sh"]
+    environment:
+      RUSTFS_HOST: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY not set}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY not set}
+    volumes:
+      - ./init/rustfs.sh:/init/rustfs.sh:ro
+    depends_on:
+      rustfs:
+        condition: service_healthy
+
+  penpot-frontend:
+    image: penpotapp/frontend:2.20.0
+    restart: unless-stopped
+    environment:
+      <<: *penpot-env
+    depends_on:
+      penpot-backend:
+        condition: service_healthy
+      penpot-mcp:
+        condition: service_started
+      penpot-exporter:
+        condition: service_healthy
+
+  penpot-backend:
+    image: penpotapp/backend:2.20.0
+    restart: unless-stopped
+    environment:
+      <<: [*penpot-env, *penpot-secret-key, *penpot-redis-uri]
+      PENPOT_DATABASE_URI: postgresql://postgres:5432/penpot
+      PENPOT_DATABASE_USERNAME: penpot
+      PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD:?PENPOT_DB_PASSWORD not set}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY not set}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY not set}
+      PENPOT_OBJECTS_STORAGE_BACKEND: s3
+      PENPOT_OBJECTS_STORAGE_S3_ENDPOINT: http://rustfs:9000
+      PENPOT_OBJECTS_STORAGE_S3_BUCKET: penpot
+      PENPOT_TELEMETRY_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6060/readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      penpot-init-postgres:
+        condition: service_completed_successfully
+      penpot-init-rustfs:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  penpot-mcp:
+    image: penpotapp/mcp:2.20.0
+    restart: unless-stopped
+
+  penpot-exporter:
+    image: penpotapp/exporter:2.20.0
+    restart: unless-stopped
+    environment:
+      <<: [*penpot-env, *penpot-secret-key, *penpot-redis-uri]
+      PENPOT_INTERNAL_URI: http://penpot-frontend:8080
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6061/readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      valkey:
+        condition: service_healthy

@@ -102,6 +102,11 @@ bookorbit.app.home.arpa {
 	reverse_proxy bookorbit:3000
 }
 
+penpot.app.home.arpa {
+	import tls
+	reverse_proxy penpot-frontend:8080
+}
+
 http://*.app.home.arpa {
 	redir https://{host}{uri} permanent
 }
