@@ -107,6 +107,11 @@ penpot.app.home.arpa {
 	reverse_proxy penpot-frontend:8080
 }
 
+karakeep.app.home.arpa {
+	import tls
+	reverse_proxy karakeep:3000
+}
+
 http://*.app.home.arpa {
 	redir https://{host}{uri} permanent
 }

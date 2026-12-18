@@ -5,6 +5,7 @@ include:
   - clickstack/compose.yaml
   - forgejo/compose.yaml
   - inventree/compose.yaml
+  - karakeep/compose.yaml
   - ntfy/compose.yaml
   - openbao/compose.yaml
   - penpot/compose.yaml

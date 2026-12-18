@@ -1,0 +1,38 @@
+services:
+  karakeep:
+    image: ghcr.io/karakeep-app/karakeep:0.36.0
+    restart: unless-stopped
+    environment:
+      NEXTAUTH_URL: https://karakeep.app.home.arpa
+      NEXTAUTH_SECRET: ${KARAKEEP_NEXTAUTH_SECRET:?KARAKEEP_NEXTAUTH_SECRET not set}
+      MEILI_ADDR: http://karakeep-meilisearch:7700
+      MEILI_MASTER_KEY: ${KARAKEEP_MEILI_MASTER_KEY:?KARAKEEP_MEILI_MASTER_KEY not set}
+      DATA_DIR: /data
+      DB_WAL_MODE: "true"
+      LOG_LEVEL: warn
+      TZ: ${TZ:?TZ not set}
+    volumes:
+      - ${DATA_DIR:?DATA_DIR not set}/karakeep:/data
+    depends_on:
+      karakeep-meilisearch:
+        condition: service_healthy
+
+  karakeep-meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    restart: unless-stopped
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${KARAKEEP_MEILI_MASTER_KEY:?KARAKEEP_MEILI_MASTER_KEY not set}
+      TZ: ${TZ:?TZ not set}
+    volumes:
+      - karakeep-meilisearch:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:7700/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  karakeep-meilisearch:
