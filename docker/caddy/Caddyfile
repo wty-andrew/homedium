@@ -112,6 +112,11 @@ karakeep.app.home.arpa {
 	reverse_proxy karakeep:3000
 }
 
+metube.app.home.arpa {
+	import tls
+	reverse_proxy metube:8081
+}
+
 http://*.app.home.arpa {
 	redir https://{host}{uri} permanent
 }

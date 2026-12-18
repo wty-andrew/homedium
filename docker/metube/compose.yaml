@@ -1,0 +1,51 @@
+services:
+  metube:
+    image: ghcr.io/alexta69/metube:2026.12.17
+    restart: unless-stopped
+    environment:
+      PUID: ${HOST_UID:?HOST_UID not set}
+      PGID: ${HOST_GID:?HOST_GID not set}
+      TZ: ${TZ:?TZ not set}
+      STATE_DIR: /state
+      YTDL_NIGHTLY_UPDATE_TIME: "04:00"
+      YTDL_OPTIONS: >-
+        {
+          "subtitlesformat": "srt/best",
+          "postprocessors": [
+            {
+              "key": "FFmpegSubtitlesConvertor",
+              "format": "srt",
+              "when": "before_dl"
+            }
+          ]
+        }
+      YTDL_OPTIONS_PRESETS: >-
+        {
+          "English subtitles": {
+            "writesubtitles": true,
+            "writeautomaticsub": true,
+            "subtitleslangs": ["en"]
+          },
+          "Chinese subtitles": {
+            "writesubtitles": true,
+            "writeautomaticsub": true,
+            "subtitleslangs": ["zh", "zh-TW", "zh-Hant"]
+          },
+          "English + Chinese subtitles": {
+            "writesubtitles": true,
+            "writeautomaticsub": true,
+            "subtitleslangs": ["en", "zh", "zh-TW", "zh-Hant"]
+          }
+        }
+    volumes:
+      - ${METUBE_DOWNLOAD_DIR:?METUBE_DOWNLOAD_DIR not set}:/downloads
+      - metube-state:/state
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8081/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  metube-state:

@@ -6,6 +6,7 @@ include:
   - forgejo/compose.yaml
   - inventree/compose.yaml
   - karakeep/compose.yaml
+  - metube/compose.yaml
   - ntfy/compose.yaml
   - openbao/compose.yaml
   - penpot/compose.yaml
